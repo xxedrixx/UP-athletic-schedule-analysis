@@ -4,6 +4,7 @@
 __all__ = []
 
 # %% schedule.ipynb 0
+from datetime import date
 from datetime import datetime
 from datetime import timedelta
 import streamlit as st
@@ -25,6 +26,39 @@ from bs4 import BeautifulSoup
 # %% schedule.ipynb 1
 st.set_page_config(layout="wide")
 
+def default_fall_year(today):
+    # New schedules come out in August, until then sites show the previous fall's year
+    return today.year if today.month >= 8 else today.year - 1
+
+
+def move_to_year(day, year):
+    return (pd.Timestamp(day) + pd.DateOffset(years=year - day.year)).date()
+
+
+def set_academic_year(year):
+    # Fall is in the academic year, spring is always in the next one
+    st.session_state["academic_year"] = year
+    for key, key_year in [("fall_start", year), ("fall_end", year),
+                          ("spring_start", year + 1), ("spring_end", year + 1)]:
+        st.session_state[key] = move_to_year(st.session_state[key], key_year)
+
+
+def on_fall_start_change():
+    set_academic_year(st.session_state["fall_start"].year)
+
+
+def on_academic_year_change():
+    set_academic_year(int(st.session_state["academic_year"]))
+
+
+# Default semesters: August 1 - December 31, then January 1 - May 31 of the next year
+fall_year = default_fall_year(datetime.today())
+st.session_state.setdefault("fall_start", date(fall_year, 8, 1))
+st.session_state.setdefault("fall_end", date(fall_year, 12, 31))
+st.session_state.setdefault("spring_start", date(fall_year + 1, 1, 1))
+st.session_state.setdefault("spring_end", date(fall_year + 1, 5, 31))
+date_limits = {"min_value": date(2000, 1, 1), "max_value": date(2100, 12, 31)}
+
 #sidebar
 with st.sidebar:
     link_date = "https://docs.google.com/spreadsheets/d/1FiixrbbdR_8fsHtxwRynmj1cXT0e67or/edit?usp=sharing&ouid=101732481532297287492&rtpof=true&sd=true"
@@ -38,22 +72,22 @@ with st.sidebar:
     text4 = "You can download the templates above."
     st.write(f"{text1}[{this_schedule}]({link_schedule}){text2}[{this_date}]({link_date}){text3}{line}{line}{text4}")
 
-    fall_start = st.date_input("Fall start date", datetime.today())
+    fall_start = st.date_input("Fall start date", key="fall_start", on_change=on_fall_start_change, **date_limits)
     # Convert the selected date to the desired format
     formatted_fall_start = pd.to_datetime(fall_start)
 
 
-    fall_end = st.date_input("Fall end date", datetime.today())
+    fall_end = st.date_input("Fall end date", key="fall_end", **date_limits)
     # Convert the selected date to the desired format
     formatted_fall_end = pd.to_datetime(fall_end)
 
 
-    spring_start = st.date_input("Spring start date", datetime.today())
+    spring_start = st.date_input("Spring start date", key="spring_start", **date_limits)
     # Convert the selected date to the desired format
     formatted_spring_start = pd.to_datetime(spring_start)
 
 
-    spring_end = st.date_input("Spring end date", datetime.today())
+    spring_end = st.date_input("Spring end date", key="spring_end", **date_limits)
     # Convert the selected date to the desired format
     formatted_spring_end = pd.to_datetime(spring_end)
         
@@ -386,7 +420,10 @@ else:
     example_cols = st.columns(len(EXAMPLE_SCHEDULES))
     for col, (label, (link, city)) in zip(example_cols, EXAMPLE_SCHEDULES.items()):
         col.button(label, help=link, on_click=load_example, args=(link, city))
-    input_year = int (st.number_input("Academic year (Fall)", min_value = 2023))
+    # Follows the year of the fall semester, and changing it moves the semester dates
+    st.session_state.setdefault("academic_year", fall_start.year)
+    input_year = int(st.number_input("Academic year (Fall)", min_value=2000, max_value=2099, step=1,
+                                     key="academic_year", on_change=on_academic_year_change))
     c1, c2 = st.columns(2)
     if url and not home_city:
         st.warning("Enter the home city of this team in the field above to see the results.")
