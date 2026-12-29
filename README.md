@@ -83,7 +83,7 @@ In the side bar, adjust dates based on the academic calendar:
 
 * Or click one of the example buttons under the input field to try the tool quickly.
 
-* Set the **Home city** field to the team's home (e.g., `Billings, MT`). Games in that city count as home games and distances are measured from it. The example buttons set it for you.
+* Set the **Home city** field to the team's home (e.g., `Billings, MT`). Games in that city count as home games and distances are measured from it. This is required when you paste your own link; the example buttons set it for you.
 
 
 **3. Adjust Academic Year**

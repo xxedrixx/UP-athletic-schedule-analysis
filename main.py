@@ -103,6 +103,20 @@ EXAMPLE_SCHEDULES = {
 def load_example(link, city):
     st.session_state["schedule_url"] = link
     st.session_state["home_city"] = city
+    st.session_state["home_set_for_next_link"] = False
+
+
+def on_home_change():
+    # A home city typed before any link is pasted belongs to the next link
+    st.session_state["home_set_for_next_link"] = not st.session_state.get("schedule_url")
+
+
+def on_link_change():
+    # Never reuse the default or the previous team's home city for a new link
+    if st.session_state["schedule_url"]:
+        if not st.session_state.get("home_set_for_next_link"):
+            st.session_state["home_city"] = ""
+        st.session_state["home_set_for_next_link"] = False
 
 
 def game_func():
@@ -329,7 +343,8 @@ def day_func():
 
 # Keep the value when switching between menu items
 st.session_state.setdefault("home_city", "Great Falls, MT")
-home_city = st.text_input("Home city of the team (City, State)", key="home_city",
+home_city = st.text_input("Home city of the team (City, State)", key="home_city", on_change=on_home_change,
+                          placeholder="Billings, MT",
                           help="Games played in this city count as home games. "
                                "Distances are measured from here.").strip()
 
@@ -365,14 +380,17 @@ if selected == "File Uploader":
             day_func()
 else:
     ## WEB SCRAPING
-    url = st.text_input("Paste link here", key="schedule_url",
-                        help="Set the home city above to match the team.")
+    url = st.text_input("Paste link here", key="schedule_url", on_change=on_link_change,
+                        help="You also need to enter the team's home city above.")
     st.caption("Or try an example (this also sets the home city):")
     example_cols = st.columns(len(EXAMPLE_SCHEDULES))
     for col, (label, (link, city)) in zip(example_cols, EXAMPLE_SCHEDULES.items()):
         col.button(label, help=link, on_click=load_example, args=(link, city))
     input_year = int (st.number_input("Academic year (Fall)", min_value = 2023))
     c1, c2 = st.columns(2)
+    if url and not home_city:
+        st.warning("Enter the home city of this team in the field above to see the results.")
+        st.stop()
     if url:
         response = requests.get(url)
         if response.status_code == 200:
