@@ -81,6 +81,11 @@ In the side bar, adjust dates based on the academic calendar:
 ![Estimate](https://github.com/xxedrixx/UP-athletic-schedule-analysis/assets/105680488/96bcc04f-57a7-4c83-a1e7-078380fac377)
 
 
+* Or click one of the example buttons under the input field to try the tool quickly.
+
+* Set the **Home city** field to the team's home (e.g., `Billings, MT`). Games in that city count as home games and distances are measured from it. The example buttons set it for you.
+
+
 **3. Adjust Academic Year**
 Set the academic year to the fall year (e.g., if 2020- 2021 , put 2020).
 
