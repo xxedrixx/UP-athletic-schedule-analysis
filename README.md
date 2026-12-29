@@ -46,6 +46,8 @@ In the side bar, adjust dates based on the academic calendar:
 * Spring start date = Start date of the spring semester
 * Spring end date = End date of the spring semester
 
+By default, fall is August 1 to December 31 and spring is January 1 to May 31 of the next year. Changing the year of the fall start date moves the other dates too.
+
 
 **3. Upload Files**
 Use the left file uploader for Schedule and the right file uploader for Away Date. Results will be displayed after a few minutes.
@@ -63,6 +65,8 @@ In the side bar, adjust dates based on the academic calendar:
 * Fall end date = End date of the fall semester
 * Spring start date = Start date of the spring semester
 * Spring end date = End date of the spring semester
+
+By default, fall is August 1 to December 31 and spring is January 1 to May 31 of the next year. Changing the year of the fall start date moves the other dates too.
 
 
 **2. Input Team Schedule Link**
@@ -87,7 +91,7 @@ In the side bar, adjust dates based on the academic calendar:
 
 
 **3. Adjust Academic Year**
-Set the academic year to the fall year (e.g., if 2020- 2021 , put 2020).
+Set the academic year to the fall year (e.g., if 2020- 2021 , put 2020). It defaults to the current academic year, and changing it moves the semester dates to match.
 
 ![Estimate](https://github.com/xxedrixx/UP-athletic-schedule-analysis/assets/105680488/96bcc04f-57a7-4c83-a1e7-078380fac377)
 
