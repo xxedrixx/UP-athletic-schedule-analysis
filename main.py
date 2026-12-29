@@ -93,6 +93,32 @@ def get_coordinates(city):
     return (location.latitude, location.longitude) if location else None
 
 
+# Schedules people can load with one click: button label -> (link, home city)
+EXAMPLE_SCHEDULES = {
+    "MSU Billings Women's Soccer": ("https://msubsports.com/sports/womens-soccer/schedule", "Billings, MT"),
+    "Providence Men's Soccer": ("https://upargos.com/sports/mens-soccer/schedule", "Great Falls, MT"),
+}
+
+
+def load_example(link, city):
+    st.session_state["schedule_url"] = link
+    st.session_state["home_city"] = city
+    st.session_state["home_set_for_next_link"] = False
+
+
+def on_home_change():
+    # A home city typed before any link is pasted belongs to the next link
+    st.session_state["home_set_for_next_link"] = not st.session_state.get("schedule_url")
+
+
+def on_link_change():
+    # Never reuse the default or the previous team's home city for a new link
+    if st.session_state["schedule_url"]:
+        if not st.session_state.get("home_set_for_next_link"):
+            st.session_state["home_city"] = ""
+        st.session_state["home_set_for_next_link"] = False
+
+
 def game_func():
     # # SPLIT
     split_data = df['Location'].str.split(",", expand=True)
@@ -106,10 +132,8 @@ def game_func():
         df['Country'] = np.nan
 
     # # ADD DISTANCE
-    city1 = "Great Falls"
-
     def calculate_distance(city2):
-        coordinates1 = get_coordinates(city1)
+        coordinates1 = get_coordinates(home_city)
         coordinates2 = get_coordinates(city2)
 
         if coordinates1 and coordinates2:
@@ -120,6 +144,9 @@ def game_func():
 
     # Apply function to calculate distance and create the 'Distance' column
     try:
+        if not home_city or get_coordinates(home_city) is None:
+            st.error("Home city not found. Enter it as City, State (for example: Billings, MT).")
+            st.stop()
         df['Distance in mile'] = df['Location'].apply(calculate_distance)
     except GeopyError as error:
         st.error(f"The city lookup service (OpenStreetMap) failed, please try again later. "
@@ -171,7 +198,7 @@ def game_func():
         st.pyplot(fig)
 
     # # CITY
-    city_most_game_away = df[df['City'] != "Great Falls"]
+    city_most_game_away = df[df["Distance in mile"] != 0.0]
     city_most_game_away = city_most_game_away['City'].value_counts().reset_index()
     city_most_game_away.columns = ['City', 'Count']
     with st.expander("Most visited cities"):
@@ -314,6 +341,13 @@ def day_func():
         st.warning("No class day missed because of breaks")
                 
 
+# Keep the value when switching between menu items
+st.session_state.setdefault("home_city", "Great Falls, MT")
+home_city = st.text_input("Home city of the team (City, State)", key="home_city", on_change=on_home_change,
+                          placeholder="Billings, MT",
+                          help="Games played in this city count as home games. "
+                               "Distances are measured from here.").strip()
+
 if selected == "File Uploader":
     c1, c2 = st.columns(2)
     with c1:
@@ -346,9 +380,17 @@ if selected == "File Uploader":
             day_func()
 else:
     ## WEB SCRAPING
-    url = st.text_input("Paste link here")
+    url = st.text_input("Paste link here", key="schedule_url", on_change=on_link_change,
+                        help="You also need to enter the team's home city above.")
+    st.caption("Or try an example (this also sets the home city):")
+    example_cols = st.columns(len(EXAMPLE_SCHEDULES))
+    for col, (label, (link, city)) in zip(example_cols, EXAMPLE_SCHEDULES.items()):
+        col.button(label, help=link, on_click=load_example, args=(link, city))
     input_year = int (st.number_input("Academic year (Fall)", min_value = 2023))
     c1, c2 = st.columns(2)
+    if url and not home_city:
+        st.warning("Enter the home city of this team in the field above to see the results.")
+        st.stop()
     if url:
         response = requests.get(url)
         if response.status_code == 200:
@@ -380,6 +422,10 @@ else:
                     second_span_text = spans_inside_element[1].text.strip() if len(spans_inside_element) > 1 else ''
                     Location.append(second_span_text)
 
+
+            if not Date or len(Date) != len(Location):
+                st.error("Could not read a schedule from this page.")
+                st.stop()
 
             # Create a DataFrame containing both Date and Location
             df = pd.DataFrame({'Date': Date, 'Location': Location})
@@ -447,3 +493,5 @@ else:
             with c2:
                 df=days_traveled
                 day_func()
+        else:
+            st.error(f"Could not open this link (HTTP status {response.status_code}).")
