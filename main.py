@@ -12,8 +12,9 @@ import pandas as pd
 import numpy as np
 import requests
 from geopy.distance import geodesic
+from geopy.exc import GeopyError
+from geopy.extra.rate_limiter import RateLimiter
 from geopy.geocoders import Nominatim
-import time
 import calendar
 import matplotlib.pyplot as plt
 import folium
@@ -73,6 +74,25 @@ monday_placeholder = cols[4].metric(label="Class missed on monday", value=None)
 friday_placeholder = cols[5].metric(label="Class missed on friday", value=None)
 
 
+# Nominatim rejects generic user agents, so this must stay specific to this app
+GEOCODER_USER_AGENT = "athletic-travel-distance-app"
+
+
+@st.cache_resource
+def get_geocoder():
+    # Shared by every session: Nominatim allows at most 1 request per second
+    geolocator = Nominatim(user_agent=GEOCODER_USER_AGENT, timeout=10)
+    return RateLimiter(geolocator.geocode, min_delay_seconds=1.1, max_retries=2,
+                       error_wait_seconds=5, swallow_exceptions=False)
+
+
+@st.cache_data(show_spinner="Looking up cities...")
+def get_coordinates(city):
+    """Return (latitude, longitude), or None if the city is not found."""
+    location = get_geocoder()(city)
+    return (location.latitude, location.longitude) if location else None
+
+
 def game_func():
     # # SPLIT
     split_data = df['Location'].str.split(",", expand=True)
@@ -86,26 +106,29 @@ def game_func():
         df['Country'] = np.nan
 
     # # ADD DISTANCE
-    geolocator = Nominatim(user_agent="my_geocoder")
-
     city1 = "Great Falls"
 
     def calculate_distance(city2):
-        away = geolocator.geocode(city2)
-        home = geolocator.geocode(city1)
+        coordinates1 = get_coordinates(city1)
+        coordinates2 = get_coordinates(city2)
 
-        if home and away:
-            coordinates1 = (home.latitude, home.longitude)
-            coordinates2 = (away.latitude, away.longitude)
+        if coordinates1 and coordinates2:
             distance = (geodesic(coordinates1, coordinates2).miles) * 1.2
             return round(distance, 2)
         else:
             return None
 
     # Apply function to calculate distance and create the 'Distance' column
-    df['Distance in mile'] = df['Location'].apply(calculate_distance)
+    try:
+        df['Distance in mile'] = df['Location'].apply(calculate_distance)
+    except GeopyError as error:
+        st.error(f"The city lookup service (OpenStreetMap) failed, please try again later. "
+                 f"Details: {type(error).__name__}: {error}")
+        st.stop()
 
-    time.sleep(2)
+    not_found = df.loc[df['Distance in mile'].isna(), 'Location'].unique()
+    if len(not_found) > 0:
+        st.warning("No distance found for (counted as away games): " + "; ".join(map(str, not_found)))
 
 
     # # PRINT
@@ -157,14 +180,12 @@ def game_func():
     # List of cities
     cities = df['Location']
 
-    # Geocoder instance
-    geolocator = Nominatim(user_agent="my_geocoder")
-    # Get coordinates for cities
-    coordinates = []
-    for city in cities:
-        location = geolocator.geocode(city)
-        if location:
-            coordinates.append((location.latitude, location.longitude))
+    # Get coordinates for cities, skipping the ones that were not found
+    found = [(city, get_coordinates(city)) for city in cities]
+    found = [(city, coords) for city, coords in found if coords]
+    if not found:
+        return
+    coordinates = [coords for _, coords in found]
 
     # Calculate mean coordinates
     mean_latitude = sum(lat for lat, lon in coordinates) / len(coordinates)
@@ -174,7 +195,7 @@ def game_func():
     m = folium.Map(location=[mean_latitude, mean_longitude], zoom_start=4, min_zoom=4)  # Adjust zoom level as needed
 
     # Plot markers for cities on the map
-    for city, (lat, lon) in zip(cities, coordinates):
+    for city, (lat, lon) in found:
         popup_text = f"<b>{city}</b>"  # Customize the popup content here
         folium.Marker(location=[lat, lon], tooltip=popup_text).add_to(m)
 
