@@ -91,7 +91,7 @@ By default, fall is August 1 to December 31 and spring is January 1 to May 31 of
 
 
 **3. Adjust Academic Year**
-Set the academic year to the fall year (e.g., if 2020- 2021 , put 2020). It defaults to the current academic year, and changing it moves the semester dates to match.
+Set the academic year to the fall year (e.g., if 2020- 2021 , put 2020). It defaults to the current academic year (a new one starts in August), and changing it moves the semester dates to match.
 
 ![Estimate](https://github.com/xxedrixx/UP-athletic-schedule-analysis/assets/105680488/96bcc04f-57a7-4c83-a1e7-078380fac377)
 

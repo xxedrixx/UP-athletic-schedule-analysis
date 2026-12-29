@@ -27,8 +27,8 @@ from bs4 import BeautifulSoup
 st.set_page_config(layout="wide")
 
 def default_fall_year(today):
-    # January to May belongs to the academic year that started the previous fall
-    return today.year if today.month >= 6 else today.year - 1
+    # New schedules come out in August, until then sites show the previous fall's year
+    return today.year if today.month >= 8 else today.year - 1
 
 
 def move_to_year(day, year):
